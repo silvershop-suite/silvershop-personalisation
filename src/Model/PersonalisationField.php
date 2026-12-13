@@ -130,13 +130,15 @@ class PersonalisationField extends DataObject
     }
 
     /**
-     * Clean and constrain a submitted value for this field: strip tags and control characters, collapse
-     * whitespace, enforce the max length for free text, and accept only a configured option for a select.
-     * Returns '' when nothing usable remains (so an empty optional field never splits a cart line).
+     * Clean and constrain a submitted value for this field: remove control characters, collapse whitespace,
+     * enforce the max length for free text, and accept only a configured option for a select. Returns '' when
+     * nothing usable remains (so an empty optional field never splits a cart line).
+     *
+     * Since 1.0.1 the text is kept as typed ("<3", "a < b" used to be cut off by strip_tags): it is plain text,
+     * and every template and the CMS print it escaped, never as HTML.
      */
     public function sanitiseValue(string $value): string
     {
-        $value = strip_tags($value);
         $value = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $value) ?? '';
         $value = preg_replace('/\s+/u', ' ', $value) ?? '';
         $value = trim($value);

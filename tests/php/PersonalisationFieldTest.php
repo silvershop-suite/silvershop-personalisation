@@ -19,11 +19,13 @@ class PersonalisationFieldTest extends SapphireTest
         $this->assertSame('Personalisation_pf' . $field->ID, $field->inputName());
     }
 
-    public function testSanitiseStripsTagsAndControlCharacters(): void
+    public function testSanitiseKeepsTheTextAndRemovesControlCharacters(): void
     {
         $field = $this->objFromFixture(PersonalisationField::class, 'engraving');
 
-        $this->assertSame('alert hi', $field->sanitiseValue("<script>alert</script> hi"));
+        // Kept as typed: plain text, printed escaped (see testValueIsPrintedAsText).
+        $this->assertSame('<3 voor jou', $field->sanitiseValue('<3 voor jou'));
+        $this->assertSame('<b>Hi</b> x', $field->sanitiseValue('<b>Hi</b> x'));
         $this->assertSame('a b', $field->sanitiseValue("a\x00\x07b"));
         $this->assertSame('one two', $field->sanitiseValue("one    two"));
     }
@@ -60,5 +62,16 @@ class PersonalisationFieldTest extends SapphireTest
 
         $this->assertSame(['Serif', 'Sans', 'Script'], $field->optionValues());
         $this->assertSame(['Serif' => 'Serif', 'Sans' => 'Sans', 'Script' => 'Script'], $field->optionMap());
+    }
+
+    /**
+     * What a customer typed is shown as text everywhere, never as HTML.
+     */
+    public function testValueIsPrintedAsText(): void
+    {
+        $entry = \SilverStripe\Model\ArrayData::create(['Label' => 'Text', 'Value' => '<3 <b>x</b>']);
+
+        // `$Value` in a template: the cast field's forTemplate().
+        $this->assertSame('&lt;3 &lt;b&gt;x&lt;/b&gt;', $entry->obj('Value')->forTemplate());
     }
 }
